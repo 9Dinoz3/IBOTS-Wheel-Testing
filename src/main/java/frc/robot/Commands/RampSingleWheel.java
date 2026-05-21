@@ -26,7 +26,7 @@ public class RampSingleWheel extends Command {
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
-    WheelSubsystem.driveWithSlew(RobotContainer.selectedWheel, targetSpeed);
+    WheelSubsystem.setWheelSpeed(targetSpeed, RobotContainer.selectedWheel);
   }
 
   // Called once the command ends or is interrupted.

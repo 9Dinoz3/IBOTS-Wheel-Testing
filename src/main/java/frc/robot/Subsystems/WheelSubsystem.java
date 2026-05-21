@@ -44,12 +44,11 @@ public class WheelSubsystem extends SubsystemBase {
   public static TalonFXConfiguration wheelFourDriveConfiguration = new TalonFXConfiguration();
   public static TalonFXConfiguration wheelFourTurnConfiguration = new TalonFXConfiguration();
 
-  private static double[] wheelOut = new double[4];
+  private static double lastRampTime = -1;
   
     /** Creates a new WheelSubsystem. */
     public WheelSubsystem() {
       configWheels();
-      SmartDashboard.putNumber("Ramp Time", 1);
     }
 
     @Override
@@ -58,17 +57,17 @@ public class WheelSubsystem extends SubsystemBase {
         SmartDashboard.putNumber("Wheel Two Current", wheelTwoDriveMotor.getStatorCurrent().getValueAsDouble());
         SmartDashboard.putNumber("Wheel Three Current", wheelThreeDriveMotor.getStatorCurrent().getValueAsDouble());
         SmartDashboard.putNumber("Wheel Four Current", wheelFourDriveMotor.getStatorCurrent().getValueAsDouble());
+
+        double rampTime = SmartDashboard.getNumber("Ramp Time", 2.0);
+        SmartDashboard.putNumber("Ramp Time", rampTime);
+
+        if (rampTime != lastRampTime) {
+            setRampTime(rampTime);
+            lastRampTime = rampTime;
+        }
     }
   
-    private static double moveTowards(double current, double target, double maxStep) {
-      if (current < target) {
-        return Math.min(current + maxStep, target);
-      } else {
-        return Math.max(current - maxStep, target);
-      }
-    }
-  
-    public static void driveWheel(DoubleSupplier percentSpeed, int wheel) {
+  public static void driveWheel(DoubleSupplier percentSpeed, int wheel) {
     double target = percentSpeed.getAsDouble();
 
     switch (wheel) {
@@ -79,22 +78,12 @@ public class WheelSubsystem extends SubsystemBase {
     }
   }
 
-  public static void driveWithSlew(int wheel, double speed) {
-    double targetSpeed = speed / 100;
-
-    double rampTime = SmartDashboard.getNumber("Ramp Time", 1);
-    double rate = 1 / rampTime;
-    double step = rate * 0.02;
-
-    int i = wheel - 1;
-
-    wheelOut[i] = moveTowards(wheelOut[i], targetSpeed, step);
-
+  public static void setWheelSpeed(double speed, int wheel) {
     switch (wheel) {
-      case 1 -> wheelOneDriveMotor.set(wheelOut[i]);
-      case 2 -> wheelTwoDriveMotor.set(wheelOut[i]);
-      case 3 -> wheelThreeDriveMotor.set(wheelOut[i]);
-      case 4 -> wheelFourDriveMotor.set(wheelOut[i]);
+      case 1 -> wheelOneDriveMotor.set(speed);
+      case 2 -> wheelTwoDriveMotor.set(speed);
+      case 3 -> wheelThreeDriveMotor.set(speed);
+      case 4 -> wheelFourDriveMotor.set(speed);
     }
   }
 
@@ -106,6 +95,19 @@ public class WheelSubsystem extends SubsystemBase {
       case 3 -> wheelThreeTurnMotor.set(speed);
       case 4 -> wheelFourTurnMotor.set(speed);
     }
+  }
+
+  public static void setRampTime(double seconds) {
+
+    wheelOneDriveConfiguration.OpenLoopRamps.DutyCycleOpenLoopRampPeriod = seconds;
+    wheelTwoDriveConfiguration.OpenLoopRamps.DutyCycleOpenLoopRampPeriod = seconds;
+    wheelThreeDriveConfiguration.OpenLoopRamps.DutyCycleOpenLoopRampPeriod = seconds;
+    wheelFourDriveConfiguration.OpenLoopRamps.DutyCycleOpenLoopRampPeriod = seconds;
+
+    wheelOneDriveMotor.getConfigurator().apply(wheelOneDriveConfiguration);
+    wheelTwoDriveMotor.getConfigurator().apply(wheelTwoDriveConfiguration);
+    wheelThreeDriveMotor.getConfigurator().apply(wheelThreeDriveConfiguration);
+    wheelFourDriveMotor.getConfigurator().apply(wheelFourDriveConfiguration);
   }
 
   public static void stopAllWheels() {
@@ -139,6 +141,11 @@ public class WheelSubsystem extends SubsystemBase {
     wheelTwoDriveConfiguration.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
     wheelThreeDriveConfiguration.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
     wheelFourDriveConfiguration.MotorOutput.Inverted = InvertedValue.Clockwise_Positive;
+
+    wheelOneDriveConfiguration.OpenLoopRamps.DutyCycleOpenLoopRampPeriod = 2.0;
+    wheelTwoDriveConfiguration.OpenLoopRamps.DutyCycleOpenLoopRampPeriod = 2.0;
+    wheelThreeDriveConfiguration.OpenLoopRamps.DutyCycleOpenLoopRampPeriod = 2.0;
+    wheelFourDriveConfiguration.OpenLoopRamps.DutyCycleOpenLoopRampPeriod = 2.0;
 
     wheelOneDriveMotor.getConfigurator().apply(wheelOneDriveConfiguration);
     wheelOneTurnMotor.getConfigurator().apply(wheelOneTurnConfiguration);
